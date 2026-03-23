@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>HD Camera by YUVI</title>
+  <style>
+    body { text-align:center; background:black; color:white; }
+    video, canvas { width:90%; max-width:400px; border-radius:15px; }
+    button { padding:10px; margin:5px; border:none; border-radius:10px; }
+  </style>
+</head>
+
+<body>
+
+<h2>📸 HD CAMERA</h2>
+
+<video id="video" autoplay playsinline></video>
+<br>
+
+<button onclick="capture()">📸 Capture</button>
+<button onclick="setHD()">HD</button>
+<button onclick="set4K()">4K Style</button>
+
+<canvas id="canvas"></canvas>
+
+<script>
+let video = document.getElementById("video");
+let canvas = document.getElementById("canvas");
+let ctx = canvas.getContext("2d");
+
+navigator.mediaDevices.getUserMedia({
+  video: {
+    width: { ideal: 3840 },
+    height: { ideal: 2160 }
+  }
+})
+.then(stream => {
+  video.srcObject = stream;
+});
+
+// Filters
+function setHD() {
+  video.style.filter = "contrast(110%) saturate(120%)";
+}
+
+function set4K() {
+  video.style.filter = "contrast(130%) saturate(140%) sharpen(1)";
+}
+
+// Capture
+function capture() {
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  ctx.drawImage(video, 0, 0);
+
+  let link = document.createElement('a');
+  link.download = "photo.png";
+  link.href = canvas.toDataURL();
+  link.click();
+}
+</script>
+
+</body>
+</html>
