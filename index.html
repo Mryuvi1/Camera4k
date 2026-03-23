@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>ULTIMATE CAMERA PRO BY YUVI</title>
+  <title>YUVI PRO CAMERA</title>
 
   <style>
     body {
@@ -16,38 +16,54 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: 0.3s;
     }
 
-    .rec {
+    /* MENU BUTTON */
+    .menu-btn {
       position: fixed;
       top: 15px;
-      left: 15px;
-      color: red;
-      font-weight: bold;
-      display: none;
+      right: 15px;
+      font-size: 25px;
+      background: rgba(255,255,255,0.3);
+      border: none;
+      border-radius: 10px;
+      padding: 8px;
+      color: white;
     }
 
-    .side {
+    /* SIDE MENU */
+    .menu {
       position: fixed;
-      right: 5px;
-      top: 50%;
-      transform: translateY(-50%);
+      right: -220px;
+      top: 0;
+      width: 200px;
+      height: 100%;
+      background: rgba(0,0,0,0.9);
+      padding-top: 60px;
+      transition: 0.3s;
       display: flex;
       flex-direction: column;
     }
 
-    .side button {
-      margin: 3px;
-      padding: 7px;
+    .menu button {
+      margin: 5px;
+      padding: 10px;
       border: none;
       border-radius: 8px;
-      font-size: 12px;
+      color: white;
+      background: #333;
     }
 
+    /* ACTIVE CLICK EFFECT */
+    .active {
+      background: lime !important;
+      color: black !important;
+    }
+
+    /* BOTTOM CONTROLS */
     .bottom {
       position: fixed;
-      bottom: 10px;
+      bottom: 15px;
       width: 100%;
       text-align: center;
     }
@@ -59,10 +75,6 @@
       background: white;
       border: 4px solid gray;
     }
-
-    input[type=range] {
-      width: 80%;
-    }
   </style>
 </head>
 
@@ -70,28 +82,30 @@
 
 <video id="video" autoplay playsinline></video>
 
-<div class="rec" id="rec">🔴 REC</div>
+<button class="menu-btn" onclick="toggleMenu()">☰</button>
 
-<!-- SIDE PANEL -->
-<div class="side">
-  <button onclick="setFilter('none')">Normal</button>
-  <button onclick="setFilter('cinema')">Cinema</button>
-  <button onclick="setFilter('dark')">Dark</button>
-  <button onclick="setFilter('bright')">Bright</button>
-  <button onclick="setFilter('beauty')">Beauty</button>
-  <button onclick="nightMode()">Night</button>
+<!-- MENU -->
+<div class="menu" id="menu">
 
-  <button onclick="zoomIn()">🔍+</button>
-  <button onclick="zoomOut()">🔍-</button>
+  <button onclick="setFilter('none', this)">Normal</button>
+  <button onclick="setFilter('cinema', this)">Cinema</button>
+  <button onclick="setFilter('dark', this)">Dark</button>
+  <button onclick="setFilter('bright', this)">Bright</button>
+  <button onclick="setFilter('beauty', this)">Beauty</button>
 
-  <button onclick="burst()">⚡Burst</button>
-  <button onclick="timerCapture(3)">⏱3s</button>
-  <button onclick="timerCapture(5)">⏱5s</button>
+  <button onclick="nightMode(this)">Night</button>
 
-  <button onclick="setQuality('hd')">HD</button>
-  <button onclick="setQuality('ultra')">Ultra</button>
-  <button onclick="setQuality('uhd')">UHD</button>
-  <button onclick="setQuality('4k')">4K</button>
+  <button onclick="setQuality('hd', this)">HD</button>
+  <button onclick="setQuality('ultra', this)">Ultra</button>
+  <button onclick="setQuality('uhd', this)">UHD</button>
+  <button onclick="setQuality('4k', this)">4K</button>
+
+  <button onclick="zoomIn()">Zoom +</button>
+  <button onclick="zoomOut()">Zoom -</button>
+
+  <button onclick="burst()">Burst</button>
+  <button onclick="timerCapture(3)">Timer 3s</button>
+
 </div>
 
 <!-- BOTTOM -->
@@ -99,167 +113,112 @@
   <button onclick="switchCamera()">🔄</button>
   <button class="capture" onclick="capture()"></button>
   <button onclick="record()">🎥</button>
-  <br>
-  <input type="range" min="50" max="150" value="100" oninput="brightness(this.value)">
 </div>
 
 <canvas id="canvas" style="display:none;"></canvas>
 
 <script>
 let video = document.getElementById("video");
-let stream;
-let camera = "environment";
-let recorder, chunks = [];
-let zoom = 1;
-let quality = "hd";
+let menu = document.getElementById("menu");
+let stream, camera="environment";
+let recorder, chunks=[];
+let zoom=1, quality="hd";
 
-// START CAMERA
-async function start() {
-  if (stream) stream.getTracks().forEach(t => t.stop());
-
-  stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: camera },
-    audio: true
-  });
-
+// CAMERA
+async function start(){
+  if(stream) stream.getTracks().forEach(t=>t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:camera},audio:true});
   video.srcObject = stream;
 }
 start();
 
-// SWITCH CAMERA
-function switchCamera() {
-  camera = camera === "environment" ? "user" : "environment";
-  start();
+// MENU TOGGLE
+function toggleMenu(){
+  menu.style.right = menu.style.right === "0px" ? "-220px" : "0px";
 }
 
-// FILTERS
-function setFilter(type) {
-  switch(type) {
-    case "cinema":
-      video.style.filter = "contrast(140%) saturate(140%)";
-      break;
-    case "dark":
-      video.style.filter = "brightness(70%) contrast(130%)";
-      break;
-    case "bright":
-      video.style.filter = "brightness(120%) saturate(130%)";
-      break;
-    case "beauty":
-      video.style.filter = "blur(1px) brightness(110%)";
-      break;
-    default:
-      video.style.filter = "none";
-  }
+// ACTIVE EFFECT
+function setActive(btn){
+  document.querySelectorAll(".menu button").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
 }
 
-// NIGHT MODE
-function nightMode() {
-  video.style.filter = "brightness(160%) contrast(120%)";
+// FILTER
+function setFilter(type,btn){
+  setActive(btn);
+
+  if(type=="cinema") video.style.filter="contrast(140%) saturate(140%)";
+  else if(type=="dark") video.style.filter="brightness(70%) contrast(130%)";
+  else if(type=="bright") video.style.filter="brightness(120%) saturate(130%)";
+  else if(type=="beauty") video.style.filter="blur(1px) brightness(110%)";
+  else video.style.filter="none";
 }
 
-// BRIGHTNESS
-function brightness(val) {
-  video.style.filter = `brightness(${val}%)`;
+// NIGHT
+function nightMode(btn){
+  setActive(btn);
+  video.style.filter="brightness(160%) contrast(120%)";
 }
 
-// QUALITY MODES
-function setQuality(q) {
-  quality = q;
+// QUALITY
+function setQuality(q,btn){
+  setActive(btn);
+  quality=q;
 
-  if (q === "hd") video.style.filter = "contrast(110%) brightness(105%)";
-  if (q === "ultra") video.style.filter = "contrast(130%) saturate(140%)";
-  if (q === "uhd") video.style.filter = "contrast(150%) saturate(160%)";
-  if (q === "4k") video.style.filter = "contrast(170%) saturate(170%) brightness(120%)";
+  if(q=="hd") video.style.filter="contrast(110%)";
+  if(q=="ultra") video.style.filter="contrast(130%) saturate(140%)";
+  if(q=="uhd") video.style.filter="contrast(150%)";
+  if(q=="4k") video.style.filter="contrast(170%) saturate(170%)";
 }
 
 // ZOOM
-function zoomIn() {
-  zoom += 0.2;
-  video.style.transform = `scale(${zoom})`;
-}
-function zoomOut() {
-  zoom = Math.max(1, zoom - 0.2);
-  video.style.transform = `scale(${zoom})`;
-}
+function zoomIn(){ zoom+=0.2; video.style.transform=`scale(${zoom})`; }
+function zoomOut(){ zoom=Math.max(1,zoom-0.2); video.style.transform=`scale(${zoom})`; }
 
-// CAPTURE (ENHANCED)
-function capture() {
-  let canvas = document.getElementById("canvas");
-  let ctx = canvas.getContext("2d");
+// CAPTURE
+function capture(){
+  let c=document.getElementById("canvas");
+  let ctx=c.getContext("2d");
 
-  let scale = 1;
-  if (quality === "ultra") scale = 1.2;
-  if (quality === "uhd") scale = 1.5;
-  if (quality === "4k") scale = 2;
+  let scale = quality=="4k"?2: quality=="uhd"?1.5: quality=="ultra"?1.2:1;
 
-  canvas.width = video.videoWidth * scale;
-  canvas.height = video.videoHeight * scale;
+  c.width=video.videoWidth*scale;
+  c.height=video.videoHeight*scale;
 
-  ctx.filter = video.style.filter;
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  ctx.filter=video.style.filter;
+  ctx.drawImage(video,0,0,c.width,c.height);
 
-  let a = document.createElement("a");
-  a.href = canvas.toDataURL("image/jpeg", 1.0);
-  a.download = "YUVI_HD_Photo.jpg";
+  let a=document.createElement("a");
+  a.href=c.toDataURL("image/jpeg",1);
+  a.download="YUVI.jpg";
   a.click();
 }
 
 // BURST
-function burst() {
-  for (let i = 0; i < 5; i++) {
-    setTimeout(() => capture(), i * 300);
-  }
-}
+function burst(){ for(let i=0;i<5;i++) setTimeout(capture,i*300); }
 
 // TIMER
-function timerCapture(sec) {
-  alert("Photo in " + sec + " sec");
-  setTimeout(() => capture(), sec * 1000);
-}
+function timerCapture(s){ setTimeout(capture,s*1000); }
+
+// SWITCH
+function switchCamera(){ camera=camera=="environment"?"user":"environment"; start(); }
 
 // RECORD
-function record() {
-  let rec = document.getElementById("rec");
-
-  if (!recorder || recorder.state === "inactive") {
-    chunks = [];
-    recorder = new MediaRecorder(stream);
-
-    recorder.ondataavailable = e => chunks.push(e.data);
-
-    recorder.onstop = () => {
-      let blob = new Blob(chunks);
-      let url = URL.createObjectURL(blob);
-
-      let a = document.createElement("a");
-      a.href = url;
-      a.download = "YUVI_video.webm";
+function record(){
+  if(!recorder||recorder.state=="inactive"){
+    chunks=[];
+    recorder=new MediaRecorder(stream);
+    recorder.ondataavailable=e=>chunks.push(e.data);
+    recorder.onstop=()=>{
+      let blob=new Blob(chunks);
+      let a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download="video.webm";
       a.click();
     };
-
     recorder.start();
-    rec.style.display = "block";
-  } else {
-    recorder.stop();
-    rec.style.display = "none";
-  }
+  } else recorder.stop();
 }
-
-// TAP FOCUS
-video.addEventListener("click", (e) => {
-  let f = document.createElement("div");
-
-  f.style.position = "fixed";
-  f.style.border = "2px solid yellow";
-  f.style.borderRadius = "50%";
-  f.style.width = "80px";
-  f.style.height = "80px";
-  f.style.left = (e.clientX - 40) + "px";
-  f.style.top = (e.clientY - 40) + "px";
-
-  document.body.appendChild(f);
-  setTimeout(() => f.remove(), 800);
-});
 </script>
 
 </body>
