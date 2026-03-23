@@ -2,59 +2,100 @@
 <html>
 <head>
   <title>HD Camera by YUVI</title>
+
   <style>
-    body { text-align:center; background:black; color:white; }
-    video, canvas { width:90%; max-width:400px; border-radius:15px; }
-    button { padding:10px; margin:5px; border:none; border-radius:10px; }
+    body {
+      margin: 0;
+      background: black;
+      overflow: hidden;
+    }
+
+    video {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 20px;
+      width: 100%;
+      text-align: center;
+    }
+
+    button {
+      padding: 12px;
+      margin: 5px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+    }
   </style>
 </head>
 
 <body>
 
-<h2>📸 HD CAMERA</h2>
-
 <video id="video" autoplay playsinline></video>
-<br>
 
-<button onclick="capture()">📸 Capture</button>
-<button onclick="setHD()">HD</button>
-<button onclick="set4K()">4K Style</button>
+<div class="controls">
+  <button onclick="capture()">📸</button>
+  <button onclick="setHD()">HD</button>
+  <button onclick="setUltra()">Ultra</button>
+  <button onclick="set4K()">4K</button>
+</div>
 
-<canvas id="canvas"></canvas>
+<canvas id="canvas" style="display:none;"></canvas>
 
 <script>
 let video = document.getElementById("video");
-let canvas = document.getElementById("canvas");
-let ctx = canvas.getContext("2d");
 
-navigator.mediaDevices.getUserMedia({
-  video: {
-    width: { ideal: 3840 },
-    height: { ideal: 2160 }
-  }
-})
-.then(stream => {
+// Start Camera (HIGH QUALITY)
+async function startCamera(width, height) {
+  let stream = await navigator.mediaDevices.getUserMedia({
+    video: {
+      facingMode: "environment",
+      width: { ideal: width },
+      height: { ideal: height }
+    }
+  });
   video.srcObject = stream;
-});
+}
+
+// Default start (HD)
+startCamera(1280, 720);
 
 // Filters
 function setHD() {
-  video.style.filter = "contrast(110%) saturate(120%)";
+  video.style.filter = "contrast(110%) brightness(105%)";
+  startCamera(1280, 720);
+}
+
+function setUltra() {
+  video.style.filter = "contrast(120%) saturate(130%)";
+  startCamera(1920, 1080);
 }
 
 function set4K() {
-  video.style.filter = "contrast(130%) saturate(140%) sharpen(1)";
+  video.style.filter = "contrast(140%) saturate(150%) brightness(110%)";
+  startCamera(3840, 2160);
 }
 
 // Capture
 function capture() {
+  let canvas = document.getElementById("canvas");
+  let ctx = canvas.getContext("2d");
+
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
+
   ctx.drawImage(video, 0, 0);
 
-  let link = document.createElement('a');
+  let link = document.createElement("a");
   link.download = "photo.png";
-  link.href = canvas.toDataURL();
+  link.href = canvas.toDataURL("image/png");
   link.click();
 }
 </script>
